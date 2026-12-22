@@ -1,6 +1,6 @@
 // Caches the app and OCR engine on first online visit; afterwards everything loads offline.
 // If you edit any file, change CACHE (e.g. v2) so phones pick up the update.
-const CACHE = "cheque-capture-v2";
+const CACHE = "cheque-capture-v3";
 const ASSETS = [
   "./",
   "index.html",

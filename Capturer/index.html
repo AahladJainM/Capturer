@@ -218,11 +218,20 @@ function extractAccount(text) {
 const SKIP = /\b(?:bank|branch|ifsc|micr|date|pay|rupees|only|cheque|check|a\/?c|account|authori\w*|signature|signatory|valid|months|bearer|order|please|sign\s*above|rs)\b/i;
 const SKIPW = /^\W*(?:bank|branch|ifsc|micr|date|pay|rupees|only|cheque|check|a\/?c|account|authori\w*|signature|signatory|valid|months|bearer|order|please|sign|above|rs)\W*$/i;
 const SAL_RE = /^(?:(?:mr|mrs|ms|miss|mx|dr|prof|shri|shree|sri|smt|sh|kum|kumari|late|m\s*\/\s*s|messrs)\b[\s.,:;\-]*)+/i;
+const SALTOK = /^(?:mr|mrs|ms|miss|dr|shri|shree|smt|sri|m\/s)$/i;
+const isSalTok = t => SALTOK.test(t.replace(/^[^A-Za-z\/]+|[.,:;]+$/g, ""));
+// The name starts at the salutation: drop any stray letters read before it
+const trimToSal = s => {
+  const toks = s.split(/\s+/);
+  const i = toks.findIndex(isSalTok);
+  return i > 0 ? toks.slice(i).join(" ") : s;
+};
 const hasSal = t => /^(?:mr|mrs|ms|miss|dr|shri|shree|smt|sri|m\s*\/\s*s)\b/i.test(t.replace(/^[^A-Za-z]+/, ""));
 const letters = t => (t.match(/[A-Za-z]/g) || []).length;
 
 function cleanName(raw, strip) {
   let s = raw.replace(/[^A-Za-z .,'\-&\/]/g, " ").replace(/\s+/g, " ").trim();
+  s = trimToSal(s);
   s = s.replace(/^[\s.,:;\-\/&']+/, "");
   if (strip) s = s.replace(SAL_RE, "");
   s = s.replace(/^for\b[\s.:\-]*/i, "");
@@ -256,6 +265,8 @@ function rightSegments(lines, W) {
       if (!runs.length) continue;
       runs.sort((a, b) => letters(b.map(w => w.text).join("")) - letters(a.map(w => w.text).join("")));
       ws = runs[0];
+      const si = ws.findIndex(w => isSalTok(w.text));
+      if (si > 0) ws = ws.slice(si);
       segs.push({
         text: ws.map(w => w.text).join(" "),
         conf: ws.reduce((a, w) => a + (w.confidence || 0), 0) / ws.length,
